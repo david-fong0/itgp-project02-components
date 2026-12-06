@@ -5,6 +5,7 @@
 #include "AssetManager.h"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 BodyComponent::BodyComponent(
     GameObject& p,
@@ -55,22 +56,40 @@ static SDL_Rect rectFor(const BodyComponent& b) {
     return {int(b.x),int(b.y),int(b.w),int(b.h)};
 }
 void BodyComponent::update() {
-    const float dt=Engine::deltaTime();
-    // Lightweight platformer physics: gravity, screen bounds, and three ledges.
-    vy += 1250.0f * dt;
-    x += vx * dt;
-    y += vy * dt;
-    x = std::clamp(x, 0.0f, float(Engine::width()) - w);
+    if (!b2Body_IsValid(bodyId)) return;
+
+    const float scale = Engine::pixelsPerMeter();
+    b2Vec2 position = b2Body_GetPosition(bodyId);
+    b2Vec2 velocity = b2Body_GetLinearVelocity(bodyId);
+
+    x = position.x * scale - w / 2.0f;
+    y = position.y * scale - h / 2.0f;
+    vx = velocity.x * scale;
+    vy = velocity.y * scale;
+
     grounded = false;
-    struct Platform { float x,y,w; };
-    const Platform platforms[]={{0,470,float(Engine::width())},{210,370,155},{475,315,145},{700,390,150}};
-    for (const auto& p : platforms) {
-        bool overlaps = x + w > p.x && x < p.x + p.w;
-        if (overlaps && vy >= 0 && y + h >= p.y && y + h - vy * dt <= p.y + 2) {
-            y = p.y - h; vy = 0; grounded = true;
+
+    int capacity = b2Body_GetContactCapacity(bodyId);
+    if (capacity > 0) {
+        std::vector<b2ContactData> contacts(capacity);
+        int count = b2Body_GetContactData(bodyId, contacts.data(), capacity);
+
+        for (int i = 0; i < count; ++i) {
+            const auto& contact = contacts[i];
+
+            bool thisIsA =
+                b2Body_GetUserData(b2Shape_GetBody(contact.shapeIdA)) == &parent();
+
+            bool thisIsB =
+                b2Body_GetUserData(b2Shape_GetBody(contact.shapeIdB)) == &parent();
+
+            if ((thisIsA && contact.manifold.normal.y > 0.5f) ||
+                (thisIsB && contact.manifold.normal.y < -0.5f)) {
+                grounded = true;
+                break;
+            }
         }
     }
-    if (y > Engine::height() + 100) { y=420; vy=0; }
 }
 
 void SpriteComponent::draw() {
@@ -111,10 +130,23 @@ void ControllerComponent::update() {
     float axis=0;
     if(Input::down(SDL_SCANCODE_A)||Input::down(SDL_SCANCODE_LEFT)) axis-=1;
     if(Input::down(SDL_SCANCODE_D)||Input::down(SDL_SCANCODE_RIGHT)) axis+=1;
-    b->vx=axis*speed;
+    if (b2Body_IsValid(b->bodyId)) {
+        b2Vec2 velocity = b2Body_GetLinearVelocity(b->bodyId);
+        velocity.x = axis * speed / Engine::pixelsPerMeter();
+        b2Body_SetLinearVelocity(b->bodyId, velocity);
+    }
     if(axis!=0) b->angle=axis>0?0:180;
-    if((Input::pressed(SDL_SCANCODE_SPACE)||Input::pressed(SDL_SCANCODE_W)||Input::pressed(SDL_SCANCODE_UP)) && b->grounded){
-        b->vy=-jumpSpeed; b->grounded=false;
+    if ((Input::pressed(SDL_SCANCODE_SPACE) ||
+        Input::pressed(SDL_SCANCODE_W) ||
+        Input::pressed(SDL_SCANCODE_UP)) && b->grounded) {
+
+        if (b2Body_IsValid(b->bodyId)) {
+            b2Vec2 velocity = b2Body_GetLinearVelocity(b->bodyId);
+            velocity.y = -jumpSpeed / Engine::pixelsPerMeter();
+            b2Body_SetLinearVelocity(b->bodyId, velocity);
+        }
+
+        b->grounded = false;
     }
     if(Input::pressed(SDL_SCANCODE_J) && Engine::player()==&parent()){
         auto* combat=parent().get<CombatComponent>();
@@ -137,15 +169,26 @@ void PatrolComponent::update() {
     auto* b=parent().get<BodyComponent>(); if(!b) return;
     if(b->x<left){b->x=left;direction=1;}
     if(b->x+b->w>right){b->x=right-b->w;direction=-1;}
-    b->vx=direction*speed;
+    if (b2Body_IsValid(b->bodyId)) {
+        b2Vec2 velocity = b2Body_GetLinearVelocity(b->bodyId);
+        velocity.x = direction * speed / Engine::pixelsPerMeter();
+        b2Body_SetLinearVelocity(b->bodyId, velocity);
+    }
 }
 void ChaseComponent::update() {
     auto* b=parent().get<BodyComponent>(); auto* p=Engine::player()?Engine::player()->get<BodyComponent>():nullptr;
     if(!b||!p) return;
     float dx=(p->x+p->w/2)-(b->x+b->w/2);
-    b->vx=0;
-    if(std::abs(dx)<range && std::abs(p->y-b->y)<100){
-        b->vx=(dx>0?1.0f:-1.0f)*speed; b->angle=dx>0?0:180;
+    if (b2Body_IsValid(b->bodyId)) {
+        b2Vec2 velocity = b2Body_GetLinearVelocity(b->bodyId);
+        velocity.x = 0.0f;
+
+        if (std::abs(dx) < range && std::abs(p->y - b->y) < 100) {
+            velocity.x = (dx > 0 ? 1.0f : -1.0f) * speed / Engine::pixelsPerMeter();
+            b->angle = dx > 0 ? 0 : 180;
+        }
+
+        b2Body_SetLinearVelocity(b->bodyId, velocity);
     }
 }
 void CombatComponent::update() {

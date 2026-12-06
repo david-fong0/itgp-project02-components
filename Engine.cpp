@@ -30,6 +30,33 @@ bool Engine::init(const char* title, int w, int h) {
     b2WorldDef worldDef = b2DefaultWorldDef();
     worldDef.gravity = {0.0f, 12.5f};
     physicsWorld_ = b2CreateWorld(&worldDef);
+    const float scale = pixelsPerMeter();
+
+    auto createPlatform = [scale](float x, float y, float width, float height) {
+        b2BodyDef bodyDef = b2DefaultBodyDef();
+        bodyDef.type = b2_staticBody;
+        bodyDef.position = {
+            (x + width / 2.0f) / scale,
+            (y + height / 2.0f) / scale
+        };
+
+        b2BodyId body = b2CreateBody(physicsWorld_, &bodyDef);
+
+        b2ShapeDef shapeDef = b2DefaultShapeDef();
+        shapeDef.material.friction = 0.6f;
+
+        b2Polygon box = b2MakeBox(
+            width / (2.0f * scale),
+            height / (2.0f * scale)
+        );
+
+        b2CreatePolygonShape(body, &shapeDef, &box);
+    };
+
+    createPlatform(0, 470, static_cast<float>(width_), 30);
+    createPlatform(210, 370, 155, 20);
+    createPlatform(475, 315, 145, 20);
+    createPlatform(700, 390, 150, 20);
     AssetManager::loadAssets(renderer_, "assets");
     view_ = new View(w, h);
     running_=true; 
@@ -125,6 +152,14 @@ void Engine::run(){
         last = frameStart;
         deltaTime_ = dt;
         for(auto& o:objects_) o->update();
+        if (b2World_IsValid(physicsWorld_)) {
+            b2World_Step(physicsWorld_, dt, 4);
+        }
+        for (auto& o : objects_) {
+            if (auto* body = o->get<BodyComponent>()) {
+                body->update();
+            }
+        }
         if (player_ && view_) {
             if (auto* body = player_->get<BodyComponent>()) {
                 view_->follow(
