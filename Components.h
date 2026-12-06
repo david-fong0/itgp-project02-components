@@ -3,12 +3,14 @@
 #include <SDL.h>
 #include <string>
 #include <utility>
+#include <box2d/box2d.h>
 
 struct BodyComponent : Component {
+    b2BodyId bodyId = b2_nullBodyId;
     float x, y, vx{0}, vy{0}, angle{0}, w, h;
     bool grounded{false};
-    BodyComponent(GameObject& p, float px, float py, float width=34, float height=48, float rotation=0)
-        : Component(p), x(px), y(py), angle(rotation), w(width), h(height) {}
+    BodyComponent(GameObject& p, float px, float py, float width=34, float height=48, float rotation=0);
+    ~BodyComponent();
     void update() override;
     void draw() override {}
 };
