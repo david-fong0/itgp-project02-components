@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <box2d/box2d.h>
 
 class Engine {
 public:
@@ -25,6 +26,8 @@ public:
     static void setTargetFPS(int fps);
     static const std::string& message();
     static View* view();
+    static b2WorldId physicsWorld();
+    static constexpr float pixelsPerMeter() { return 100.0f; }
 private:
     static SDL_Window* window_;
     static SDL_Renderer* renderer_;
@@ -36,4 +39,5 @@ private:
     static float deltaTime_;
     static int targetFPS_;
     static View* view_;
+    static b2WorldId physicsWorld_;
 };

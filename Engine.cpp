@@ -15,6 +15,7 @@ std::string Engine::message_="Defeat the time-touched creatures to clear the bea
 float Engine::deltaTime_=0.016f;
 int Engine::targetFPS_ = 60;
 View* Engine::view_ = nullptr;
+b2WorldId Engine::physicsWorld_ = b2_nullWorldId;
 
 bool Engine::init(const char* title, int w, int h) {
     delete view_;
@@ -26,6 +27,9 @@ bool Engine::init(const char* title, int w, int h) {
     renderer_=SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED);
     if (!renderer_) renderer_=SDL_CreateRenderer(window_, -1, SDL_RENDERER_SOFTWARE);
     if (!renderer_) return false;
+    b2WorldDef worldDef = b2DefaultWorldDef();
+    worldDef.gravity = {0.0f, 12.5f};
+    physicsWorld_ = b2CreateWorld(&worldDef);
     AssetManager::loadAssets(renderer_, "assets");
     view_ = new View(w, h);
     running_=true; 
@@ -48,6 +52,7 @@ void Engine::setTargetFPS(int fps){
     }
 }
 View* Engine::view(){return view_;}
+b2WorldId Engine::physicsWorld(){return physicsWorld_;}
 
 void Engine::drawWorld() {
     auto* r=renderer_;
@@ -153,7 +158,11 @@ void Engine::run(){
 void Engine::shutdown(){
     objects_.clear();
     player_ = nullptr;
-
+    if (b2World_IsValid(physicsWorld_)) {
+        b2DestroyWorld(physicsWorld_);
+        physicsWorld_ = b2_nullWorldId;
+    }
+    
     delete view_;
     view_ = nullptr;
 
