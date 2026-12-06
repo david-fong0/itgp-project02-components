@@ -6,6 +6,51 @@
 #include <algorithm>
 #include <cmath>
 
+BodyComponent::BodyComponent(
+    GameObject& p,
+    float px,
+    float py,
+    float width,
+    float height,
+    float rotation
+) : Component(p),
+    x(px), y(py), angle(rotation), w(width), h(height)
+{
+    b2WorldId world = Engine::physicsWorld();
+    if (!b2World_IsValid(world)) return;
+
+    const float scale = Engine::pixelsPerMeter();
+
+    b2BodyDef bodyDef = b2DefaultBodyDef();
+    bodyDef.type = b2_dynamicBody;
+    bodyDef.position = {
+        (x + w / 2.0f) / scale,
+        (y + h / 2.0f) / scale
+    };
+    bodyDef.fixedRotation = true;
+    bodyDef.userData = &p;
+
+    bodyId = b2CreateBody(world, &bodyDef);
+
+    b2ShapeDef shapeDef = b2DefaultShapeDef();
+    shapeDef.density = 1.0f;
+    shapeDef.material.friction = 0.3f;
+
+    b2Polygon box = b2MakeBox(
+        (w / 2.0f) / scale,
+        (h / 2.0f) / scale
+    );
+
+    b2CreatePolygonShape(bodyId, &shapeDef, &box);
+}
+
+BodyComponent::~BodyComponent() {
+    if (b2Body_IsValid(bodyId)) {
+        b2DestroyBody(bodyId);
+        bodyId = b2_nullBodyId;
+    }
+}
+
 static SDL_Rect rectFor(const BodyComponent& b) {
     return {int(b.x),int(b.y),int(b.w),int(b.h)};
 }
