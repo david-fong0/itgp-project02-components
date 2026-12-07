@@ -157,6 +157,31 @@ void ControllerComponent::update() {
             true
         );
     }
+    if (Input::pressed(SDL_SCANCODE_L) &&
+    b2Body_IsValid(b->bodyId) &&
+    b2World_IsValid(Engine::physicsWorld())) {
+
+        const float scale = Engine::pixelsPerMeter();
+        b2Vec2 position = b2Body_GetPosition(b->bodyId);
+
+        b2Vec2 origin = {
+            position.x,
+            position.y + (b->h / 2.0f - 2.0f) / scale
+        };
+
+        b2RayResult result = b2World_CastRayClosest(
+            Engine::physicsWorld(),
+            origin,
+            {0.0f, 0.75f},
+            b2DefaultQueryFilter()
+        );
+
+        if (result.hit) {
+            SDL_Log("Raycast detected a surface below the player!");
+        } else {
+            SDL_Log("Raycast detected no surface.");
+        }
+    }
     if(Input::pressed(SDL_SCANCODE_J) && Engine::player()==&parent()){
         auto* combat=parent().get<CombatComponent>();
         if(combat && combat->attackCooldown<=0){
