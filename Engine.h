@@ -15,6 +15,8 @@ public:
     static SDL_Renderer* renderer();
     static int width(), height();
     static void add(std::unique_ptr<GameObject> object);
+    static void queueAdd(std::unique_ptr<GameObject> object);
+    static void queueRemoveLastSpawned();
     static std::vector<std::unique_ptr<GameObject>>& objects();
     static GameObject* player();
     static void setPlayer(GameObject* p);
@@ -34,6 +36,9 @@ private:
     static bool running_;
     static int width_, height_;
     static std::vector<std::unique_ptr<GameObject>> objects_;
+    static std::vector<std::unique_ptr<GameObject>> pendingObjects_;
+    static std::vector<GameObject*> spawnedObjects_;
+static std::vector<GameObject*> pendingRemovals_;
     static GameObject* player_;
     static std::string message_;
     static float deltaTime_;

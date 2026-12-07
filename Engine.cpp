@@ -10,6 +10,9 @@ SDL_Renderer* Engine::renderer_=nullptr;
 bool Engine::running_=false;
 int Engine::width_=960, Engine::height_=540;
 std::vector<std::unique_ptr<GameObject>> Engine::objects_;
+std::vector<std::unique_ptr<GameObject>> Engine::pendingObjects_;
+std::vector<GameObject*> Engine::spawnedObjects_;
+std::vector<GameObject*> Engine::pendingRemovals_;
 GameObject* Engine::player_=nullptr;
 std::string Engine::message_="Defeat the time-touched creatures to clear the beach route.";
 float Engine::deltaTime_=0.016f;
@@ -66,6 +69,17 @@ SDL_Renderer* Engine::renderer(){return renderer_;}
 int Engine::width(){return width_;}
 int Engine::height(){return height_;}
 void Engine::add(std::unique_ptr<GameObject> o){objects_.push_back(std::move(o));}
+void Engine::queueAdd(std::unique_ptr<GameObject> object) {
+    spawnedObjects_.push_back(object.get());
+    pendingObjects_.push_back(std::move(object));
+}
+void Engine::queueRemoveLastSpawned() {
+    if (!spawnedObjects_.empty()) {
+        GameObject* object = spawnedObjects_.back();
+        spawnedObjects_.pop_back();
+        pendingRemovals_.push_back(object);
+    }
+}
 std::vector<std::unique_ptr<GameObject>>& Engine::objects(){return objects_;}
 GameObject* Engine::player(){return player_;}
 void Engine::setPlayer(GameObject* p){player_=p;}
@@ -160,6 +174,24 @@ void Engine::run(){
                 body->update();
             }
         }
+        for (auto& object : pendingObjects_) {
+            objects_.push_back(std::move(object));
+        }
+        for (GameObject* object : pendingRemovals_) {
+            auto it = std::find_if(
+                objects_.begin(),
+                objects_.end(),
+                [object](const std::unique_ptr<GameObject>& current) {
+                    return current.get() == object;
+                }
+            );
+
+            if (it != objects_.end()) {
+                objects_.erase(it);
+            }
+        }
+        pendingRemovals_.clear();
+        pendingObjects_.clear();
         if (player_ && view_) {
             if (auto* body = player_->get<BodyComponent>()) {
                 view_->follow(

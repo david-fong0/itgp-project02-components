@@ -182,6 +182,25 @@ void ControllerComponent::update() {
             SDL_Log("Raycast detected no surface.");
         }
     }
+    if (Input::pressed(SDL_SCANCODE_E)) {
+        auto object = std::make_unique<GameObject>();
+
+        object->add<BodyComponent>(
+            b->x + b->w + 10,
+            b->y - 60,
+            24,
+            24
+        );
+
+        object->add<SpriteComponent>(
+            SDL_Color{255, 180, 50, 255}
+        );
+
+        Engine::queueAdd(std::move(object));
+    }
+    if (Input::pressed(SDL_SCANCODE_X)) {
+        Engine::queueRemoveLastSpawned();
+    }
     if(Input::pressed(SDL_SCANCODE_J) && Engine::player()==&parent()){
         auto* combat=parent().get<CombatComponent>();
         if(combat && combat->attackCooldown<=0){
