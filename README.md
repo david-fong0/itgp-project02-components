@@ -6,7 +6,11 @@ A small SDL2 2D action-platformer prototype built around a component-based game 
 
 - **Component-based architecture:** Each `GameObject` owns a vector of components.
 - **Component interface:** Abstract `Component` class with `update()`, `draw()`, and `parent()` functions.
-- **BodyComponent:** Handles position, velocity, angle, size, gravity, and grounded state.
+- **Box2D physics:** Uses Box2D 3.1.1 for gravity, collision detection, dynamic bodies, and static platforms.
+- **BodyComponent:** Connects Box2D physics bodies to SDL game objects through Box2D user data and synchronizes position and velocity.
+- **Physics queries:** Uses Box2D raycasting to detect surfaces beneath the player.
+- **Runtime physics objects:** Supports spawning and removing dynamic physics objects while the game is running.
+- **Forces and velocity:** Uses Box2D forces and linear velocity for movement and jumping.
 - **SpriteComponent:** Draws game objects using SDL2, including loaded image textures.
 - **AssetManager:** Loads BMP images from the assets folder and stores textures in a `std::map` using their filenames as keys.
 - **View class:** Implements a camera that follows the player and transforms world coordinates into screen coordinates.
@@ -24,6 +28,10 @@ A small SDL2 2D action-platformer prototype built around a component-based game 
 - **A / D** or **Left / Right:** Move
 - **Space**, **W**, or **Up:** Jump
 - **J:** Sword attack
+- **K:** Apply a rightward physics force
+- **L:** Raycast downward to detect a surface
+- **E:** Spawn a dynamic physics object
+- **X:** Remove the most recently spawned physics object
 - **Esc:** Quit
 
 ## Build and Run (VS Code + MSYS2 UCRT64)
@@ -31,7 +39,7 @@ A small SDL2 2D action-platformer prototype built around a component-based game 
 Install the required packages in the MSYS2 UCRT64 terminal:
 
 ```bash
-pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-yaml-cpp pkgconf make
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-yaml-cpp mingw-w64-ucrt-x86_64-box2d pkgconf make
 ```
 
 Open a terminal in the project directory and run:
@@ -66,3 +74,16 @@ The level configuration is stored in `assets/level1.yaml`, where game objects an
 `GameObject::add<T>(args...)` constructs a component with its owning `GameObject` and appends it to the component vector. `get<T>()` searches by dynamic type and returns a non-owning pointer or `nullptr`.
 
 The `ComponentFactory` uses a registry map to associate
+
+## Box2D Physics Integration
+
+The game uses Box2D 3.1.1 for its physics simulation.
+
+- The physics world is initialized by the Engine with downward gravity.
+- Game objects use dynamic Box2D bodies, while the ground and platforms use static bodies.
+- A conversion scale of 100 pixels per meter keeps physics calculations separate from SDL screen coordinates.
+- Each frame, the engine updates game objects, steps the Box2D simulation, and synchronizes physics positions back to the game objects.
+- Box2D body user data stores a pointer to the owning GameObject.
+- Contact data is used to determine when objects are grounded.
+- A downward raycast demonstrates Box2D collision queries.
+- Physics objects can be created and removed during gameplay.
