@@ -132,21 +132,30 @@ void ControllerComponent::update() {
     if(Input::down(SDL_SCANCODE_D)||Input::down(SDL_SCANCODE_RIGHT)) axis+=1;
     if (b2Body_IsValid(b->bodyId)) {
         b2Vec2 velocity = b2Body_GetLinearVelocity(b->bodyId);
-        velocity.x = axis * speed / Engine::pixelsPerMeter();
-        b2Body_SetLinearVelocity(b->bodyId, velocity);
-    }
-    if(axis!=0) b->angle=axis>0?0:180;
-    if ((Input::pressed(SDL_SCANCODE_SPACE) ||
-        Input::pressed(SDL_SCANCODE_W) ||
-        Input::pressed(SDL_SCANCODE_UP)) && b->grounded) {
 
-        if (b2Body_IsValid(b->bodyId)) {
-            b2Vec2 velocity = b2Body_GetLinearVelocity(b->bodyId);
-            velocity.y = -jumpSpeed / Engine::pixelsPerMeter();
-            b2Body_SetLinearVelocity(b->bodyId, velocity);
+        if (axis != 0) {
+            velocity.x = axis * speed / Engine::pixelsPerMeter();
+        } else {
+            velocity.x *= 0.80f;
         }
 
-        b->grounded = false;
+        if ((Input::pressed(SDL_SCANCODE_SPACE) ||
+            Input::pressed(SDL_SCANCODE_W) ||
+            Input::pressed(SDL_SCANCODE_UP)) && b->grounded) {
+            velocity.y = -jumpSpeed / Engine::pixelsPerMeter();
+            b->grounded = false;
+        }
+
+        b2Body_SetLinearVelocity(b->bodyId, velocity);
+    }
+
+    if (axis != 0) b->angle = axis > 0 ? 0 : 180;
+    if (Input::pressed(SDL_SCANCODE_K) && b2Body_IsValid(b->bodyId)) {
+        b2Body_ApplyForceToCenter(
+            b->bodyId,
+            {100.0f, 0.0f},
+            true
+        );
     }
     if(Input::pressed(SDL_SCANCODE_J) && Engine::player()==&parent()){
         auto* combat=parent().get<CombatComponent>();
