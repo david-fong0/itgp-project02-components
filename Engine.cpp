@@ -2,6 +2,7 @@
 #include "Input.h"
 #include "Components.h"
 #include "AssetManager.h"
+#include "AudioManager.h"
 #include <algorithm>
 #include <cmath>
 
@@ -61,6 +62,7 @@ bool Engine::init(const char* title, int w, int h) {
     createPlatform(475, 315, 145, 20);
     createPlatform(700, 390, 150, 20);
     AssetManager::loadAssets(renderer_, "assets");
+    AudioManager::init("assets/sounds");
     view_ = new View(w, h);
     running_=true; 
     return true;
@@ -143,6 +145,7 @@ void Engine::drawWorld() {
     SDL_RenderPresent(r);
 }
 void Engine::removeDeadObjects(){
+    const auto before=objects_.size();
     objects_.erase(std::remove_if(objects_.begin(),objects_.end(),[](const auto& o){
         auto* c=o->template get<CombatComponent>(); return c && !c->alive() && !c->player;
     }),objects_.end());
@@ -151,7 +154,8 @@ void Engine::removeDeadObjects(){
         auto* c=o->get<CombatComponent>();
         if(c && !c->player && c->alive()) { anyEnemy=true; break; }
     }
-    if(!anyEnemy) setMessage("Area clear! You defeated the time-touched creatures.");
+    if(!anyEnemy && objects_.size()<before) AudioManager::play("win");
+    if(!anyEnemy) setMessage("Area clear! You defeated the time creatures!");
 }
 void Engine::run(){
     Uint64 last=SDL_GetPerformanceCounter();
@@ -234,6 +238,7 @@ void Engine::shutdown(){
     view_ = nullptr;
 
     AssetManager::clear();
+    AudioManager::clear();
 
     if(renderer_) SDL_DestroyRenderer(renderer_);
     if(window_) SDL_DestroyWindow(window_);

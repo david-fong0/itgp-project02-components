@@ -3,6 +3,7 @@
 #include "Engine.h"
 #include "Input.h"
 #include "AssetManager.h"
+#include "AudioManager.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -144,6 +145,7 @@ void ControllerComponent::update() {
             Input::pressed(SDL_SCANCODE_UP)) && b->grounded) {
             velocity.y = -jumpSpeed / Engine::pixelsPerMeter();
             b->grounded = false;
+            AudioManager::play("jump");
         }
 
         b2Body_SetLinearVelocity(b->bodyId, velocity);
@@ -205,6 +207,7 @@ void ControllerComponent::update() {
         auto* combat=parent().get<CombatComponent>();
         if(combat && combat->attackCooldown<=0){
             combat->attackCooldown=0.32f; combat->attackFlash=0.13f;
+            AudioManager::play("swing");
             // The attack is resolved immediately against nearby enemies, including while moving.
             for(auto& object:Engine::objects()){
                 if(object.get()==&parent()) continue;
@@ -213,7 +216,10 @@ void ControllerComponent::update() {
                 float dx=(enemyBody->x+enemyBody->w/2)-(b->x+b->w/2);
                 float dy=std::abs((enemyBody->y+enemyBody->h/2)-(b->y+b->h/2));
                 bool facing=(b->angle==0?dx>=-5:dx<=5);
-                if(facing && std::abs(dx)<78 && dy<55) enemy->damage();
+                if(facing && std::abs(dx)<78 && dy<55) {
+                    enemy->damage();
+                    AudioManager::play(enemy->alive() ? "hit" : "enemy_die");
+                }
             }
         }
     }
@@ -251,8 +257,9 @@ void CombatComponent::update() {
     auto* b=parent().get<BodyComponent>(); if(!b||player||!alive()) return;
     auto* p=Engine::player(); if(!p) return;
     auto* pb=p->get<BodyComponent>(); auto* pc=p->get<CombatComponent>();
-    if(pb&&pc&&std::abs((pb->x+pb->w/2)-(b->x+b->w/2))<32&&std::abs(pb->y-b->y)<48&&attackCooldown<=0){
+    if(pb&&pc&&pc->alive()&&std::abs((pb->x+pb->w/2)-(b->x+b->w/2))<(pb->w+b->w)/2+6&&std::abs(pb->y-b->y)<48&&attackCooldown<=0){
         pc->damage(); attackCooldown=0.9f;
+        AudioManager::play(pc->alive() ? "hurt" : "lose");
         if(pc->health<=0) Engine::setMessage("The knight has fallen. Close the game and run again to retry.");
     }
     if(health<=0) Engine::setMessage("Enemy defeated! Keep moving toward the relic.");
