@@ -260,6 +260,7 @@ void CombatComponent::update() {
     if(pb&&pc&&pc->alive()&&std::abs((pb->x+pb->w/2)-(b->x+b->w/2))<(pb->w+b->w)/2+6&&std::abs(pb->y-b->y)<48&&attackCooldown<=0){
         pc->damage(); attackCooldown=0.9f;
         AudioManager::play(pc->alive() ? "hurt" : "lose");
+        if (!pc->alive()) AudioManager::stopMusic();
         if(pc->health<=0) Engine::setMessage("The knight has fallen. Close the game and run again to retry.");
     }
     if(health<=0) Engine::setMessage("Enemy defeated! Keep moving toward the relic.");

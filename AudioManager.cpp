@@ -4,6 +4,7 @@
 #include <iostream>
 
 std::map<std::string, Mix_Chunk*> AudioManager::sounds_;
+Mix_Music* AudioManager::music_ = nullptr;
 bool AudioManager::open_ = false;
 
 bool AudioManager::init(const std::string& folder) {
@@ -32,6 +33,17 @@ bool AudioManager::init(const std::string& folder) {
     return true;
 }
 
+void AudioManager::playMusic(const std::string& path) {
+    if (!open_) return;
+    music_ = Mix_LoadMUS(path.c_str());
+    if (!music_) {
+        std::cerr << "Failed to load music: " << Mix_GetError() << '\n';
+        return;
+    }
+    Mix_VolumeMusic(48);         // 0 to 128, kept low so effects stand out
+    Mix_PlayMusic(music_, -1);   // -1 = loop forever
+}
+
 void AudioManager::play(const std::string& name) {
     auto it = sounds_.find(name);
     if (it != sounds_.end()) {
@@ -42,6 +54,12 @@ void AudioManager::play(const std::string& name) {
 void AudioManager::clear() {
     for (auto& sound : sounds_) Mix_FreeChunk(sound.second);
     sounds_.clear();
+    if (music_) Mix_FreeMusic(music_);
+    music_ = nullptr;
     if (open_) Mix_CloseAudio();
     open_ = false;
+}
+
+void AudioManager::stopMusic() {
+    if (open_) Mix_HaltMusic();
 }
