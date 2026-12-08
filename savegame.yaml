@@ -1,0 +1,9 @@
+objects:
+  player:
+    x: 437.39316
+    y: 309.98825
+    health: 3
+  time-touched:
+    x: 730.0274
+    y: 342.00455
+    health: 3

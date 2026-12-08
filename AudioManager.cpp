@@ -35,6 +35,7 @@ bool AudioManager::init(const std::string& folder) {
 
 void AudioManager::playMusic(const std::string& path) {
     if (!open_) return;
+    if (music_) Mix_FreeMusic(music_);
     music_ = Mix_LoadMUS(path.c_str());
     if (!music_) {
         std::cerr << "Failed to load music: " << Mix_GetError() << '\n';

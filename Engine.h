@@ -21,6 +21,7 @@ public:
     static GameObject* player();
     static void setPlayer(GameObject* p);
     static void removeDeadObjects();
+    static void resetObjects();
     static void drawWorld();
     static void setMessage(std::string message);
     static float deltaTime();

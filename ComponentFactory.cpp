@@ -28,6 +28,7 @@ ComponentFactory::ComponentFactory() {
 std::unique_ptr<GameObject> ComponentFactory::create(const YAML::Node& node) const {
     if(!node.IsMap()) throw std::runtime_error("Each GameObject entry must be a YAML map.");
     auto object=std::make_unique<GameObject>();
+    object->id=node["id"].as<std::string>("");
     if(!node["components"]||!node["components"].IsSequence())
         throw std::runtime_error("GameObject needs a components sequence.");
     for(const auto& component:node["components"]){

@@ -3,6 +3,7 @@
 #include "Components.h"
 #include "AssetManager.h"
 #include "AudioManager.h"
+#include "SaveManager.h"
 #include <algorithm>
 #include <cmath>
 
@@ -145,6 +146,13 @@ void Engine::drawWorld() {
     SDL_Rect instruction{18,50,290,5}; SDL_SetRenderDrawColor(r,170,184,192,255); SDL_RenderFillRect(r,&instruction);
     SDL_RenderPresent(r);
 }
+void Engine::resetObjects(){
+    objects_.clear();
+    pendingObjects_.clear();
+    spawnedObjects_.clear();
+    pendingRemovals_.clear();
+    player_=nullptr;
+}
 void Engine::removeDeadObjects(){
     const auto before=objects_.size();
     objects_.erase(std::remove_if(objects_.begin(),objects_.end(),[](const auto& o){
@@ -164,6 +172,9 @@ void Engine::run(){
         Uint64 frameStart = SDL_GetPerformanceCounter();
         SDL_Event e; while(SDL_PollEvent(&e)){ if(e.type==SDL_QUIT) running_=false; Input::processEvent(e); }
         if(Input::pressed(SDL_SCANCODE_ESCAPE)) running_=false;
+        if(Input::pressed(SDL_SCANCODE_F5)) SaveManager::save("savegame.yaml");
+        if(Input::pressed(SDL_SCANCODE_F9)) SaveManager::load("assets/level1.yaml","savegame.yaml");
+        if(Input::pressed(SDL_SCANCODE_R)) SaveManager::restart("assets/level1.yaml");
         float dt = std::min(
             0.1f,
             float(frameStart - last) / SDL_GetPerformanceFrequency()

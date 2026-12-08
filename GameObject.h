@@ -1,12 +1,14 @@
 #pragma once
 #include "Component.h"
 #include <memory>
+#include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
 class GameObject {
 public:
+    std::string id;
     template<class T, class... Args>
     T& add(Args&&... args) {
         static_assert(std::is_base_of<Component, T>::value, "T must derive from Component");
