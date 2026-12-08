@@ -62,6 +62,8 @@ bool Engine::init(const char* title, int w, int h) {
     createPlatform(210, 370, 155, 20);
     createPlatform(475, 315, 145, 20);
     createPlatform(700, 390, 150, 20);
+    createPlatform(-30, -500, 30, 1000);
+    createPlatform(width_, -500, 30, 1000);
     AssetManager::loadAssets(renderer_, "assets");
     AudioManager::init("assets/sounds");
     AudioManager::playMusic("assets/Timekeeper.mp3");

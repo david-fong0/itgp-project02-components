@@ -81,7 +81,7 @@ The level configuration is stored in `assets/level1.yaml`, where game objects an
  
 Sound effects are WAV files in `assets/sounds`: `jump`, `swing`, `hit`, `enemy_die`, `hurt`, `win`, and `lose`. Replace a file with another WAV of the same name to change that sound.
  
-Background music is loaded from `assets/music.mp3`.
+Background music is loaded from `assets/Timekeeper.mp3`.
  
 ## Saving and Loading
  

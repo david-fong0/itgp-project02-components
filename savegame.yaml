@@ -1,9 +1,13 @@
 objects:
   player:
-    x: 437.39316
-    y: 309.98825
-    health: 3
+    x: 104.07436
+    y: 422.00455
+    health: 2
+  beach-sentinel:
+    x: 374.22803
+    y: 422.00458
+    health: 2
   time-touched:
-    x: 730.0274
-    y: 342.00455
+    x: 863.84906
+    y: 422.0045
     health: 3
