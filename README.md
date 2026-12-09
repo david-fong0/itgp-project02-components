@@ -18,13 +18,17 @@ A small SDL2 2D action-platformer prototype built around a component-based game 
 - **PatrolComponent:** Allows enemies to patrol between horizontal boundaries.
 - **ChaseComponent:** Allows enemies to pursue the player within a detection radius.
 - **CombatComponent:** Handles player and enemy health, contact damage, attack cooldowns, and enemy defeat.
+- **BossComponent:** Controls the boss's attacks, warnings, and decisions.
+- **Extended level:** Three screens of platforms with eight enemies.
+- **Boss fight:** The Time Warden appears after all other enemies are defeated.
+- **Parallax background:** The beach image scrolls more slowly than the platforms, both horizontally and vertically.
 - **ComponentFactory:** Reads YAML configuration and creates components using a registry map.
 - **Frame rate management:** Supports a configurable target FPS and waits when frames finish early.
 - **Delta time:** Tracks elapsed frame time for consistent movement and physics.
-- **HUD:** Displays the player's health.
+- **HUD:** Displays the player's health, and the boss's health during the boss fight.
 - **Sound effects:** Uses SDL2_mixer to play sounds for jumping, sword swings, enemy hits and defeats, player damage, winning, and losing.
-- **Background music:** Loops during gameplay and stops when the player dies.
-- **AudioManager:** Loads WAV files from `assets/sounds` and stores them in a `std::map` using their filenames as keys.
+- **Background music:** Loops during gameplay, changes for the boss fight, and stops when the player dies.
+- **AudioManager:** Loads MP3 sound effects from `assets/sounds` and stores them in a `std::map` using their filenames as keys.
 - **Save and load:** Saves player and enemy positions and health to a YAML file, and keeps defeated enemies defeated after loading.
 - **Restart:** Reloads the level without closing the game.
 
@@ -41,6 +45,18 @@ A small SDL2 2D action-platformer prototype built around a component-based game 
 - **F9:** Load the saved game
 - **R:** Restart the level
 - **Esc:** Quit
+
+## Boss Fight
+
+Defeat all eight enemies to summon the Time Warden. Your health refills when it appears. Touching the boss causes damage, and each attack gives a warning first:
+
+| Attack | Warning | How to dodge |
+| --- | --- | --- |
+| Slam | Red strip on the ground | Move away or jump |
+| Dash | Red lane and the boss flashes yellow | Jump over it |
+| Time orbs | Orbs grow above the boss | Keep moving |
+
+Attacks are chosen at random, with no attack used more than three times in a row, and orbs are more likely while you are on a platform. At half health the boss acts faster and fires five orbs instead of three. It dims while recovering.
 
 ## Build and Run (VS Code + MSYS2 UCRT64)
  
@@ -75,17 +91,19 @@ The AssetManager automatically scans the `assets` directory for BMP files. Each 
 AssetManager::get("player");
 ```
 
-The level configuration is stored in `assets/level1.yaml`, where game objects and their components are defined.
+The level's game objects and their components are defined in `assets/level1.yaml`, and the boss is defined in `assets/boss.yaml`. Character colors and health can be changed in these files without rebuilding.
+
+Platform positions are listed in `PLATFORMS`, and the level width in `LEVEL_WIDTH`, at the top of `Engine.cpp`. The background image is `assets/background.bmp`.
 
 ## Audio
  
-Sound effects are WAV files in `assets/sounds`: `jump`, `swing`, `hit`, `enemy_die`, `hurt`, `win`, and `lose`. Replace a file with another WAV of the same name to change that sound.
- 
-Background music is loaded from `assets/Timekeeper.mp3`.
- 
+Sound effects are MP3 files in `assets/sounds`: `jump`, `swing`, `hit`, `enemy_die`, `hurt`, `win`, and `lose`. Replace a file with another MP3 of the same name to change that sound.
+
+The level music is `assets/Buried Treasure.mp3`, and the boss music is `assets/Timekeeper.mp3`.
+
 ## Saving and Loading
  
-Press **F5** to write the current state to `savegame.yaml` in the project root, and **F9** to restore it. The save holds each living character's `id`, position, and health. Loading rebuilds the level from `assets/level1.yaml` and then applies the saved values, so any enemy missing from the save stays defeated. Saving is disabled after the player dies. Spawned physics objects are not saved.
+Press **F5** to write the current state to `savegame.yaml` in the project root, and **F9** to restore it. The save holds each living character's `id`, position, and health. Loading rebuilds the level from `assets/level1.yaml` and then applies the saved values, so any enemy missing from the save stays defeated. A save made during the boss fight restores the boss's position and health. Saving is disabled after the player dies. Spawned physics objects are not saved.
 
 ## Architecture Notes
  
@@ -105,3 +123,4 @@ The game uses Box2D 3.1.1 for its physics simulation.
 - Contact data is used to determine when objects are grounded.
 - A downward raycast demonstrates Box2D collision queries.
 - Physics objects can be created and removed during gameplay.
+- Collision filters let the boss pass through the player and floating platforms.
