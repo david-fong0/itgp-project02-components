@@ -16,6 +16,7 @@ private:
 
     State state_{State::Approach};
     Move move_{Move::Orbs};
+    int repeats_{0};          // how many times in a row move_ has been used
     float timer_{1.5f};
     float playerSafe_{0};     // short invulnerability after the player is hit
     float shockwave_{0};      // how long to show the slam impact

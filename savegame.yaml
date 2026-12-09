@@ -1,13 +1,10 @@
 objects:
   player:
-    x: 104.07436
+    x: 2659.8333
     y: 422.00455
-    health: 2
-  beach-sentinel:
-    x: 374.22803
-    y: 422.00458
-    health: 2
-  time-touched:
-    x: 863.84906
-    y: 422.0045
-    health: 3
+    health: 5
+  boss:
+    x: 2485.5122
+    y: 390.00455
+    health: 24
+bossSpawned: true

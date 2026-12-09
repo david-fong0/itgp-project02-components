@@ -117,10 +117,11 @@ void SpriteComponent::draw() {
     SDL_Rect eye{dst.x+(dst.w/2),dst.y+10,5,5}; SDL_RenderFillRect(Engine::renderer(),&eye);
     if(shape=="player"){
         SDL_SetRenderDrawColor(Engine::renderer(),205,210,218,255);
-        SDL_Rect blade{dst.x+dst.w-2,dst.y+20,18,5}; SDL_RenderFillRect(Engine::renderer(),&blade);
+        SDL_Rect blade{body->angle==0 ? dst.x+dst.w-2 : dst.x-16, dst.y+20, 18, 5};
+        SDL_RenderFillRect(Engine::renderer(),&blade);
         if (auto* combat=parent().get<CombatComponent>(); combat && combat->attackFlash>0) {
             SDL_SetRenderDrawColor(Engine::renderer(),245,235,160,255);
-            SDL_Rect slash{dst.x+dst.w+(body->angle==0?0:-48),dst.y+8,48,30};
+            SDL_Rect slash{body->angle==0 ? dst.x+dst.w : dst.x-64, dst.y+8, 64, 30};
             SDL_RenderDrawRect(Engine::renderer(),&slash);
         }
     }
@@ -217,7 +218,7 @@ void ControllerComponent::update() {
                 float dx=(enemyBody->x+enemyBody->w/2)-(b->x+b->w/2);
                 float dy=std::abs((enemyBody->y+enemyBody->h/2)-(b->y+b->h/2));
                 bool facing=(b->angle==0?dx>=-5:dx<=5);
-                if(facing && std::abs(dx)<59+enemyBody->w/2 && dy<31+enemyBody->h/2) {
+                if(facing && std::abs(dx)<75+enemyBody->w/2 && dy<31+enemyBody->h/2) {
                     enemy->damage();
                     AudioManager::play(enemy->alive() ? "hit" : "enemy_die");
                 }

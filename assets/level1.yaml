@@ -28,8 +28,8 @@ GameObjects:
         width: 38
         height: 48
       - type: SpriteComponent
-        r: 190
-        g: 108
+        r: 26
+        g: 70
         b: 74
       - type: PatrolComponent
         left: 300
@@ -46,9 +46,9 @@ GameObjects:
         width: 40
         height: 48
       - type: SpriteComponent
-        r: 155
-        g: 95
-        b: 190
+        r: 80
+        g: 110
+        b: 90
       - type: ChaseComponent
         range: 260
         speed: 105
@@ -63,8 +63,8 @@ GameObjects:
         width: 38
         height: 48
       - type: SpriteComponent
-        r: 190
-        g: 108
+        r: 26
+        g: 70
         b: 74
       - type: PatrolComponent
         left: 1080
@@ -81,8 +81,8 @@ GameObjects:
         width: 38
         height: 48
       - type: SpriteComponent
-        r: 190
-        g: 108
+        r: 26
+        g: 70
         b: 74
       - type: PatrolComponent
         left: 1430
@@ -99,9 +99,9 @@ GameObjects:
         width: 38
         height: 48
       - type: SpriteComponent
-        r: 155
-        g: 95
-        b: 190
+        r: 80
+        g: 110
+        b: 90
       - type: ChaseComponent
         range: 220
         speed: 110
@@ -116,8 +116,8 @@ GameObjects:
         width: 38
         height: 48
       - type: SpriteComponent
-        r: 190
-        g: 108
+        r: 26
+        g: 70
         b: 74
       - type: PatrolComponent
         left: 1950
@@ -134,9 +134,9 @@ GameObjects:
         width: 38
         height: 48
       - type: SpriteComponent
-        r: 155
-        g: 95
-        b: 190
+        r: 80
+        g: 110
+        b: 90
       - type: ChaseComponent
         range: 240
         speed: 125
@@ -151,9 +151,9 @@ GameObjects:
         width: 38
         height: 48
       - type: SpriteComponent
-        r: 155
-        g: 95
-        b: 190
+        r: 80
+        g: 110
+        b: 90
       - type: ChaseComponent
         range: 200
         speed: 140

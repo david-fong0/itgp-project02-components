@@ -5,6 +5,7 @@
 #include "GameObject.h"
 #include <algorithm>
 #include <cmath>
+#include <random>
 
 static const float GROUND_Y = 470.0f;
 static const float HOVER_Y = 110.0f;
@@ -42,18 +43,25 @@ void BossComponent::hurtPlayer() {
     }
 }
 
-// Attacks rotate Dash -> Slam -> Orbs. If the player climbs onto a platform,
-// the boss answers with orbs, since they are the only attack that reaches.
+// Random attack, but never the same one more than 3 times in a row.
 void BossComponent::chooseMove(bool playerOnPlatform) {
-    if (playerOnPlatform && move_ != Move::Orbs) move_ = Move::Orbs;
-    else if (move_ == Move::Orbs) move_ = Move::Dash;
-    else if (move_ == Move::Dash) move_ = Move::Slam;
-    else move_ = Move::Orbs;
+    static std::mt19937 rng{std::random_device{}()};
+    std::uniform_int_distribution<int> pick(0, 2);
+
+    Move next;
+    do {
+        next = static_cast<Move>(pick(rng));
+        // Extra chance of orbs if the player is up on a platform.
+        if (playerOnPlatform && pick(rng) == 0) next = Move::Orbs;
+    } while (next == move_ && repeats_ >= 3);
+
+    repeats_ = (next == move_) ? repeats_ + 1 : 1;
+    move_ = next;
 }
 
 void BossComponent::recover() {
     state_ = State::Recover;
-    timer_ = enraged() ? 0.9f : 1.4f;
+    timer_ = enraged() ? 0.6f : 1.1f;
 }
 
 void BossComponent::update() {
@@ -91,6 +99,10 @@ void BossComponent::update() {
     const float bossX = b->x + b->w / 2;
     const float playerX = pb->x + pb->w / 2;
     const float dx = playerX - bossX;
+    if (std::abs(dx) < (b->w + pb->w) / 2 &&
+        pb->y + pb->h > b->y && pb->y < b->y + b->h) {
+        hurtPlayer();
+    }
 
     switch (state_) {
     case State::Approach:

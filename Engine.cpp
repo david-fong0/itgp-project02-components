@@ -115,21 +115,32 @@ b2WorldId Engine::physicsWorld(){return physicsWorld_;}
 void Engine::drawWorld() {
     auto* r=renderer_;
     SDL_SetRenderDrawColor(r, 15, 25, 48, 255); SDL_RenderClear(r);
-    // distant sky and ruins
-    SDL_Rect moon{760,65,70,70}; SDL_SetRenderDrawColor(r,220,220,190,255); SDL_RenderFillRect(r,&moon);
-    SDL_SetRenderDrawColor(r,27,43,67,255);
-    for(int i=0;i<LEVEL_WIDTH/125+1;i++){
-        SDL_Rect ruin = view_
-            ? view_->worldToScreen(
-                i*125-25,
-                245-(i%3)*24,
-                78,
-                170+(i%3)*24
-                )
-            : SDL_Rect{i*125-25, 245-(i%3)*24, 78, 170+(i%3)*24};
+    if (SDL_Texture* bg = AssetManager::get("background")) {
+    SDL_SetTextureColorMod(bg, 200, 200, 200);
+    const float zoom = 1.4f;        // bigger number = bigger picture
+    const float speedX = 0.3f;      // sideways parallax
+    const float speedY = 0.3f;      // up and down parallax
 
-        SDL_RenderFillRect(r,&ruin);
+    int texW, texH;
+    SDL_QueryTexture(bg, nullptr, nullptr, &texW, &texH);
+    int drawH = static_cast<int>(height_ * zoom);
+    int drawW = texW * drawH / texH;
+
+    SDL_Rect camera = view_ ? view_->worldToScreen(0,0,0,0) : SDL_Rect{0,0,0,0};
+
+    int start = static_cast<int>(camera.x * speedX) % drawW;
+    if (start > 0) start -= drawW;
+
+    // 446 is the player's center height when standing on the ground
+    int lift = camera.y - (height_ / 2 - 446);
+    int y = height_ - drawH + static_cast<int>(lift * speedY);
+    if (y > 0) y = 0;               // never leaves a gap at the top
+
+    for (int x = start; x < width_; x += drawW) {
+        SDL_Rect dst{x, y, drawW, drawH};
+        SDL_RenderCopy(r, bg, nullptr, &dst);
     }
+}
     SDL_SetRenderDrawColor(r,49,65,79,255);
     SDL_Rect ground = view_
         ? view_->worldToScreen(0,470,LEVEL_WIDTH,70)

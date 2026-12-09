@@ -13,4 +13,4 @@ GameObjects:
         b: 90
       - type: BossComponent
       - type: CombatComponent
-        health: 12
+        health: 25
