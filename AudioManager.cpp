@@ -19,9 +19,9 @@ bool AudioManager::init(const std::string& folder) {
         return false;
     }
 
-    // Each .wav is stored by its filename, like AssetManager does for images.
+    // Each .mp3 is stored by its filename, like AssetManager does for images.
     for (const auto& entry : std::filesystem::directory_iterator(folder)) {
-        if (entry.path().extension() != ".wav") continue;
+        if (entry.path().extension() != ".mp3") continue;
 
         Mix_Chunk* sound = Mix_LoadWAV(entry.path().string().c_str());
         if (sound) {
