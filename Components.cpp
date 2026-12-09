@@ -4,6 +4,7 @@
 #include "Input.h"
 #include "AssetManager.h"
 #include "AudioManager.h"
+#include "BossComponent.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -216,7 +217,7 @@ void ControllerComponent::update() {
                 float dx=(enemyBody->x+enemyBody->w/2)-(b->x+b->w/2);
                 float dy=std::abs((enemyBody->y+enemyBody->h/2)-(b->y+b->h/2));
                 bool facing=(b->angle==0?dx>=-5:dx<=5);
-                if(facing && std::abs(dx)<78 && dy<55) {
+                if(facing && std::abs(dx)<59+enemyBody->w/2 && dy<31+enemyBody->h/2) {
                     enemy->damage();
                     AudioManager::play(enemy->alive() ? "hit" : "enemy_die");
                 }
@@ -255,6 +256,7 @@ void CombatComponent::update() {
     attackCooldown=std::max(0.0f,attackCooldown-dt);
     attackFlash=std::max(0.0f,attackFlash-dt);
     auto* b=parent().get<BodyComponent>(); if(!b||player||!alive()) return;
+    if(parent().get<BossComponent>()) return;   // the boss deals damage through its attacks
     auto* p=Engine::player(); if(!p) return;
     auto* pb=p->get<BodyComponent>(); auto* pc=p->get<CombatComponent>();
     if(pb&&pc&&pc->alive()&&std::abs((pb->x+pb->w/2)-(b->x+b->w/2))<(pb->w+b->w)/2+6&&std::abs(pb->y-b->y)<48&&attackCooldown<=0){

@@ -17,7 +17,7 @@ GameObjects:
         speed: 270
         jumpSpeed: 540
       - type: CombatComponent
-        health: 3
+        health: 5
         player: true
 
   - id: beach-sentinel
@@ -54,3 +54,108 @@ GameObjects:
         speed: 105
       - type: CombatComponent
         health: 3
+
+  - id: dune-sentinel
+    components:
+      - type: BodyComponent
+        x: 1150
+        y: 422
+        width: 38
+        height: 48
+      - type: SpriteComponent
+        r: 190
+        g: 108
+        b: 74
+      - type: PatrolComponent
+        left: 1080
+        right: 1400
+        speed: 90
+      - type: CombatComponent
+        health: 2
+
+  - id: ledge-guard
+    components:
+      - type: BodyComponent
+        x: 1480
+        y: 182
+        width: 38
+        height: 48
+      - type: SpriteComponent
+        r: 190
+        g: 108
+        b: 74
+      - type: PatrolComponent
+        left: 1430
+        right: 1600
+        speed: 60
+      - type: CombatComponent
+        health: 2
+
+  - id: ruin-stalker
+    components:
+      - type: BodyComponent
+        x: 1780
+        y: 422
+        width: 38
+        height: 48
+      - type: SpriteComponent
+        r: 155
+        g: 95
+        b: 190
+      - type: ChaseComponent
+        range: 220
+        speed: 110
+      - type: CombatComponent
+        health: 2
+
+  - id: tide-sentinel
+    components:
+      - type: BodyComponent
+        x: 2050
+        y: 422
+        width: 38
+        height: 48
+      - type: SpriteComponent
+        r: 190
+        g: 108
+        b: 74
+      - type: PatrolComponent
+        left: 1950
+        right: 2250
+        speed: 110
+      - type: CombatComponent
+        health: 2
+
+  - id: time-hunter
+    components:
+      - type: BodyComponent
+        x: 2420
+        y: 422
+        width: 38
+        height: 48
+      - type: SpriteComponent
+        r: 155
+        g: 95
+        b: 190
+      - type: ChaseComponent
+        range: 240
+        speed: 125
+      - type: CombatComponent
+        health: 2
+
+  - id: relic-keeper
+    components:
+      - type: BodyComponent
+        x: 2750
+        y: 422
+        width: 38
+        height: 48
+      - type: SpriteComponent
+        r: 155
+        g: 95
+        b: 190
+      - type: ChaseComponent
+        range: 200
+        speed: 140
+      - type: CombatComponent
+        health: 2

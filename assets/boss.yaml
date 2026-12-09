@@ -1,0 +1,16 @@
+# The boss appears after every other enemy is defeated.
+GameObjects:
+  - id: boss
+    components:
+      - type: BodyComponent
+        x: 2600
+        y: 390
+        width: 64
+        height: 80
+      - type: SpriteComponent
+        r: 130
+        g: 40
+        b: 90
+      - type: BossComponent
+      - type: CombatComponent
+        health: 12

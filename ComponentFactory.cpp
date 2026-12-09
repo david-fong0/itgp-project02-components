@@ -1,5 +1,6 @@
 #include "ComponentFactory.h"
 #include "Components.h"
+#include "BossComponent.h"
 #include "Engine.h"
 #include <stdexcept>
 
@@ -20,6 +21,9 @@ ComponentFactory::ComponentFactory() {
     };
     creators_["ChaseComponent"]=[](GameObject& o,const YAML::Node& n){
         o.add<ChaseComponent>(n["range"].as<float>(220),n["speed"].as<float>(115));
+    };
+    creators_["BossComponent"]=[](GameObject& o,const YAML::Node&){
+        o.add<BossComponent>();
     };
     creators_["CombatComponent"]=[](GameObject& o,const YAML::Node& n){
         o.add<CombatComponent>(n["health"].as<int>(2),n["player"].as<bool>(false));

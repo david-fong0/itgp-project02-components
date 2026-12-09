@@ -25,6 +25,8 @@ bool SaveManager::save(const std::string& path) {
         root["objects"][object->id] = entry;
     }
 
+    root["bossSpawned"] = Engine::bossSpawned();
+
     std::ofstream file(path);
     file << root;
     return file.good();
@@ -40,16 +42,20 @@ void SaveManager::restart(const std::string& levelPath) {
             Engine::setPlayer(object.get());
         Engine::add(std::move(object));
     }
-    Engine::setMessage("Defeat the time-touched creatures to clear the beach route.");
-    AudioManager::playMusic("assets/Timekeeper.mp3");
+    Engine::setMessage("Defeat the creatures to clear the route.");
+    AudioManager::playMusic("assets/Buried Treasure.mp3");
 }
 
 bool SaveManager::load(const std::string& levelPath, const std::string& savePath) {
     try {
-        const YAML::Node saved = YAML::LoadFile(savePath)["objects"];
+        const YAML::Node file = YAML::LoadFile(savePath);
+        const YAML::Node saved = file["objects"];
         if (!saved) return false;
 
         restart(levelPath);   // fresh level, then apply the saved values
+
+        if (saved["boss"]) Engine::spawnBoss();
+        else Engine::setBossSpawned(file["bossSpawned"].as<bool>(false));
 
         for (auto& object : Engine::objects()) {
             auto* body = object->get<BodyComponent>();

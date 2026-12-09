@@ -4,6 +4,8 @@
 #include "AssetManager.h"
 #include "AudioManager.h"
 #include "SaveManager.h"
+#include "BossComponent.h"
+#include "ComponentFactory.h"
 #include <algorithm>
 #include <cmath>
 
@@ -22,6 +24,16 @@ int Engine::targetFPS_ = 60;
 View* Engine::view_ = nullptr;
 b2WorldId Engine::physicsWorld_ = b2_nullWorldId;
 
+// Level layout. Physics and drawing both read from here.
+static const int LEVEL_WIDTH = 2880;
+static bool bossSpawned_ = false;
+static const SDL_Rect PLATFORMS[] = {
+    // x, y, width, height
+    {210, 370, 155, 20}, {475, 315, 145, 20}, {700, 390, 150, 20},
+    {1040, 380, 140, 20}, {1230, 300, 130, 20}, {1430, 230, 170, 20}, {1680, 320, 130, 20},
+    {1900, 385, 120, 20}, {2090, 300, 120, 20}, {2280, 220, 140, 20}, {2520, 380, 180, 20}
+};
+
 bool Engine::init(const char* title, int w, int h) {
     delete view_;
     view_ = nullptr;
@@ -37,7 +49,7 @@ bool Engine::init(const char* title, int w, int h) {
     physicsWorld_ = b2CreateWorld(&worldDef);
     const float scale = pixelsPerMeter();
 
-    auto createPlatform = [scale](float x, float y, float width, float height) {
+    auto createPlatform = [scale](float x, float y, float width, float height, uint64_t category = 1) {
         b2BodyDef bodyDef = b2DefaultBodyDef();
         bodyDef.type = b2_staticBody;
         bodyDef.position = {
@@ -49,6 +61,7 @@ bool Engine::init(const char* title, int w, int h) {
 
         b2ShapeDef shapeDef = b2DefaultShapeDef();
         shapeDef.material.friction = 0.6f;
+        shapeDef.filter.categoryBits = category;
 
         b2Polygon box = b2MakeBox(
             width / (2.0f * scale),
@@ -58,15 +71,13 @@ bool Engine::init(const char* title, int w, int h) {
         b2CreatePolygonShape(body, &shapeDef, &box);
     };
 
-    createPlatform(0, 470, static_cast<float>(width_), 30);
-    createPlatform(210, 370, 155, 20);
-    createPlatform(475, 315, 145, 20);
-    createPlatform(700, 390, 150, 20);
-    createPlatform(-30, -500, 30, 1000);
-    createPlatform(width_, -500, 30, 1000);
+    createPlatform(0, 470, LEVEL_WIDTH, 30);
+    for (const SDL_Rect& p : PLATFORMS) createPlatform(p.x, p.y, p.w, p.h, 2);   // 2 = floating
+    createPlatform(-30, -500, 30, 1000);          // left wall
+    createPlatform(LEVEL_WIDTH, -500, 30, 1000);  // right wall
     AssetManager::loadAssets(renderer_, "assets");
     AudioManager::init("assets/sounds");
-    AudioManager::playMusic("assets/Timekeeper.mp3");
+    AudioManager::playMusic("assets/Buried Treasure.mp3");
     view_ = new View(w, h);
     running_=true; 
     return true;
@@ -107,7 +118,7 @@ void Engine::drawWorld() {
     // distant sky and ruins
     SDL_Rect moon{760,65,70,70}; SDL_SetRenderDrawColor(r,220,220,190,255); SDL_RenderFillRect(r,&moon);
     SDL_SetRenderDrawColor(r,27,43,67,255);
-    for(int i=0;i<9;i++){
+    for(int i=0;i<LEVEL_WIDTH/125+1;i++){
         SDL_Rect ruin = view_
             ? view_->worldToScreen(
                 i*125-25,
@@ -121,11 +132,11 @@ void Engine::drawWorld() {
     }
     SDL_SetRenderDrawColor(r,49,65,79,255);
     SDL_Rect ground = view_
-        ? view_->worldToScreen(0,470,width_,70)
-        : SDL_Rect{0,470,width_,70};
+        ? view_->worldToScreen(0,470,LEVEL_WIDTH,70)
+        : SDL_Rect{0,470,LEVEL_WIDTH,70};
     SDL_RenderFillRect(r,&ground);
     SDL_SetRenderDrawColor(r,105,118,104,255);
-    for(int i=0;i<width_;i+=48){
+    for(int i=0;i<LEVEL_WIDTH;i+=48){
     SDL_Rect stone = view_
         ? view_->worldToScreen(i,470,44,5)
         : SDL_Rect{i,470,44,5};
@@ -133,16 +144,14 @@ void Engine::drawWorld() {
     }
     // platforms
     SDL_SetRenderDrawColor(r,75,86,93,255);
-    SDL_Rect p1 = view_ ? view_->worldToScreen(210,370,155,18) : SDL_Rect{210,370,155,18};
-    SDL_Rect p2 = view_ ? view_->worldToScreen(475,315,145,18) : SDL_Rect{475,315,145,18};
-    SDL_Rect p3 = view_ ? view_->worldToScreen(700,390,150,18) : SDL_Rect{700,390,150,18};
-    SDL_RenderFillRect(r,&p1); 
-    SDL_RenderFillRect(r,&p2); 
-    SDL_RenderFillRect(r,&p3);
+    for (const SDL_Rect& p : PLATFORMS) {
+        SDL_Rect platform = view_ ? view_->worldToScreen(p.x,p.y,p.w,p.h) : p;
+        SDL_RenderFillRect(r,&platform);
+    }
     for(auto& o:objects_) o->draw();
     // basic HUD drawn with bars (no font dependency)
     if(player_) if(auto* c=player_->get<CombatComponent>()){
-        SDL_Rect panel{18,18,132,18}; SDL_SetRenderDrawColor(r,20,20,28,230); SDL_RenderFillRect(r,&panel);
+        SDL_Rect panel{18,18,c->maxHealth*40+12,18}; SDL_SetRenderDrawColor(r,20,20,28,230); SDL_RenderFillRect(r,&panel);
         SDL_Rect hp{22,22,std::max(0,c->health)*40,10}; SDL_SetRenderDrawColor(r,205,75,83,255); SDL_RenderFillRect(r,&hp);
     }
     SDL_Rect instruction{18,50,290,5}; SDL_SetRenderDrawColor(r,170,184,192,255); SDL_RenderFillRect(r,&instruction);
@@ -154,6 +163,47 @@ void Engine::resetObjects(){
     spawnedObjects_.clear();
     pendingRemovals_.clear();
     player_=nullptr;
+    bossSpawned_=false;
+}
+bool Engine::bossSpawned(){return bossSpawned_;}
+void Engine::setBossSpawned(bool spawned){bossSpawned_=spawned;}
+
+// The boss passes through floating platforms and the player, so its
+// attacks can't get stuck on geometry or shove the player around.
+static void setFilter(GameObject& object, uint64_t mask) {
+    auto* body = object.get<BodyComponent>();
+    if (!body) return;
+    b2ShapeId shape;
+    if (b2Body_GetShapes(body->bodyId, &shape, 1) != 1) return;
+    b2Filter filter = b2Shape_GetFilter(shape);
+    filter.maskBits = mask;
+    filter.groupIndex = -1;          // same negative group never collides
+    b2Shape_SetFilter(shape, filter);
+}
+
+void Engine::spawnBoss(){
+    if (!player_) return;
+    ComponentFactory factory;
+    auto objects = factory.load("assets/boss.yaml");
+    auto& boss = objects.at(0);
+    auto* body = boss->get<BodyComponent>();
+    auto* pb = player_->get<BodyComponent>();
+
+    // Appear a short way from the player, toward the middle of the level.
+    float x = pb->x + (pb->x < LEVEL_WIDTH / 2 ? 350.0f : -350.0f);
+    b2Body_SetTransform(body->bodyId,
+        {(x + body->w / 2) / pixelsPerMeter(), (470 - body->h / 2) / pixelsPerMeter()},
+        b2Rot_identity);
+    body->update();
+
+    setFilter(*boss, 1);             // ground and walls only
+    setFilter(*player_, ~0ULL);      // player still lands on everything
+
+    if (auto* c = player_->get<CombatComponent>()) c->health = c->maxHealth;
+    objects_.push_back(std::move(boss));
+    bossSpawned_ = true;
+    AudioManager::playMusic("assets/Timekeeper.mp3");
+    setMessage("The Timekeeper appears!");
 }
 void Engine::removeDeadObjects(){
     const auto before=objects_.size();
@@ -165,8 +215,16 @@ void Engine::removeDeadObjects(){
         auto* c=o->get<CombatComponent>();
         if(c && !c->player && c->alive()) { anyEnemy=true; break; }
     }
-    if(!anyEnemy && objects_.size()<before) AudioManager::play("win");
-    if(!anyEnemy) setMessage("Area clear! You defeated the time creatures!");
+    if(anyEnemy) return;
+
+    auto* pc = player_ ? player_->get<CombatComponent>() : nullptr;
+    if(!bossSpawned_) {
+        if(pc && pc->alive()) spawnBoss();
+    } else if(objects_.size()<before) {
+        AudioManager::stopMusic();
+        AudioManager::play("win");
+        setMessage("Victory! The Timekeeper is defeated.");
+    }
 }
 void Engine::run(){
     Uint64 last=SDL_GetPerformanceCounter();
@@ -213,7 +271,8 @@ void Engine::run(){
         if (player_ && view_) {
             if (auto* body = player_->get<BodyComponent>()) {
                 view_->follow(
-                    body->x + body->w / 2.0f,
+                    std::clamp(body->x + body->w / 2.0f,
+                               width_ / 2.0f, LEVEL_WIDTH - width_ / 2.0f),
                     body->y + body->h / 2.0f
                 );
             }

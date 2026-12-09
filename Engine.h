@@ -22,6 +22,9 @@ public:
     static void setPlayer(GameObject* p);
     static void removeDeadObjects();
     static void resetObjects();
+    static void spawnBoss();
+    static bool bossSpawned();
+    static void setBossSpawned(bool spawned);
     static void drawWorld();
     static void setMessage(std::string message);
     static float deltaTime();
